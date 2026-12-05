@@ -33,6 +33,10 @@ test('external stdio MCP uses HTTP service for workspace reviews, uploads, retri
    res.end(JSON.stringify({projects: [project, uncategorized]}));
    return;
   }
+  if(req.url===`/api/review-workspaces/${urlWorkspaceId}`){
+   res.end(JSON.stringify({requests:[{requestId:assetId,attempts:[{status:'awaiting-start'}]}]}));
+   return;
+  }
   const submittedWorkspace=req.url?.match(/^\/api\/review-workspaces\/([^/]+)\/(?:reviews|requests)$/);
   if(submittedWorkspace){
    res.end(JSON.stringify({workspace:{workspaceId:submittedWorkspace[1]},request:{requestId:assetId},dashboardUrl:`${req.headers.origin}/?workspace=${submittedWorkspace[1]}`}));
@@ -76,6 +80,18 @@ test('external stdio MCP uses HTTP service for workspace reviews, uploads, retri
   body:{...urlReview,options:{...urlReview.options,reviewPipeline:'standard',timeoutSeconds:1200}},
   origin,
  });
+
+ assert.throws(()=>new ReviewServiceClient(origin,undefined,'http://external.example.com'),/Dashboard URL/);
+ const remote = new ReviewServiceClient(origin, undefined, 'https://review.example.com/dashboard/');
+ const remoteResult = await remote.request('/api/review-workspaces/'+urlWorkspaceId+'/reviews',urlReview);
+ assert.deepEqual((remoteResult as {dashboardUrl:string}).dashboardUrl,
+  'https://review.example.com/dashboard/?workspace='+urlWorkspaceId);
+ assert.deepEqual((await remote.listProjects()).projects[0].managementLinks,{
+  login:'https://review.example.com/dashboard/?project='+assetId+'&manage=login',
+  post:'https://review.example.com/dashboard/?project='+assetId+'&manage=post',
+ });
+
+ assert.deepEqual(await call('review_observe_workspace_request',{workspaceId:urlWorkspaceId,requestId:assetId}),{state:'awaiting-start'});
 
  const retry={attemptId:assetId,submissionId:'retry-1'};
  await call('review_retry_workspace_request',{requestId:assetId,...retry});
@@ -129,6 +145,6 @@ test('request MCP rejects remote services/non-images and gives actionable discon
  const dir=await mkdtemp(join(tmpdir(),'ui-mcp-image-'));try{const path=join(dir,'not-image.png');await writeFile(path,'not image');const client=new ReviewServiceClient('http://127.0.0.1:1');await assert.rejects(client.uploadImage('relative.png'),/absolute/);await assert.rejects(client.uploadImage(path));const fifo=join(dir,'image-pipe');execFileSync('mkfifo',[fifo]);await assert.rejects(client.uploadImage(fifo),/regular file/);await assert.rejects(client.request('/api/review-service'),/pnpm run viewer/);}finally{await rm(dir,{recursive:true,force:true});}
 });
 
-test('skill installer copies a standalone skill and refuses to overwrite existing user files',async()=>{
+test('skill installer generates a discovery manifest and preserves existing user files',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'ui-skill-'));try{execFileSync(process.execPath,['scripts/skills/install.mjs','--target',dir]);assert.match(await readFile(join(dir,'ui-review/SKILL.md'),'utf8'),/name: ui-review/);await writeFile(join(dir,'ui-review/custom.txt'),'user data');assert.throws(()=>execFileSync(process.execPath,['scripts/skills/install.mjs','--target',dir],{stdio:'pipe'}));assert.equal(await readFile(join(dir,'ui-review/custom.txt'),'utf8'),'user data');}finally{await rm(dir,{recursive:true,force:true});}
 });

@@ -9,7 +9,7 @@ import { createViewerServer, parsePublicOrigin, trustedViewerOrigin } from './ht
 const { values } = parseArgs({ options: {
     runs: { type: 'string', default: 'runs' },
     port: { type: 'string', default: '4317' },
-    host: { type: 'string', default: '0.0.0.0' },
+    host: { type: 'string' },
     dev: { type: 'boolean', default: false },
     'public-origin': { type: 'string' },
     'review-concurrency': { type: 'string', default: '2' },
@@ -21,7 +21,7 @@ if (workspaceStateVersion !== '1' && workspaceStateVersion !== '2')
 const port = Number(values.port);
 if (!Number.isInteger(port) || port < 1024 || port > 65535)
     throw new Error('port must be 1024..65535');
-const host = values.host!;
+const host = values.host ?? (values.dev ? '127.0.0.1' : '0.0.0.0');
 if (host !== 'localhost' && !isIP(host))
     throw new Error('host must be an IP address or localhost');
 const publicOrigin = values['public-origin'] === undefined ? undefined : parsePublicOrigin(values['public-origin']);

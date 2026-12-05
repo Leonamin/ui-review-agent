@@ -10,6 +10,8 @@ import {hasDistinctStyleUrls,styleComparisonTargetsSchema} from './automatic-sty
 import {reviewIdSchema,styleComparisonUrlsSchema} from './review-contract.js';
 import {focusedSubmissionSchema} from './focused-review-contract.js';
 
+import {observeWorkspaceRequest} from './observe-workspace-request.js';
+
 const MAX_IMAGE_BYTES=5*1024*1024;
 const projectListSchema = z.looseObject({
  projects: z.array(z.looseObject({projectId: reviewIdSchema, isUncategorized: z.literal(true).optional()})),
@@ -22,7 +24,16 @@ export function reviewServiceOrigin(value:string):string{
 }
 export class ReviewServiceClient{
  readonly origin:string;
- constructor(origin='http://127.0.0.1:4317', private forwardedOrigin?:string){this.origin=reviewServiceOrigin(origin);if(forwardedOrigin)this.forwardedOrigin=reviewServiceOrigin(forwardedOrigin);}
+ constructor(origin='http://127.0.0.1:4317', private forwardedOrigin?:string, private dashboardUrl?:string){
+  this.origin=reviewServiceOrigin(origin);
+  if(forwardedOrigin)this.forwardedOrigin=reviewServiceOrigin(forwardedOrigin);
+  if(dashboardUrl){
+   const url=new URL(dashboardUrl);
+   const isLoopback=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+   if(!(url.protocol==='https:'||(isLoopback&&url.protocol==='http:'))||url.username||url.password||/[?#]/.test(url.href))
+    throw new Error('Dashboard URL must use HTTPS or loopback HTTP, without credentials, query or fragment.');
+  }
+ }
  async request(path:string,body?:unknown):Promise<unknown>{
   let response:Response;
   try{if(this.forwardedOrigin){
@@ -33,18 +44,29 @@ export class ReviewServiceClient{
     });request.on('error',reject);if(body!==undefined)request.write(JSON.stringify(body));request.end();
    });
   }else response=await fetch(this.origin+path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'content-type':'application/json',origin:this.origin},body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000)});}
-  catch{throw new Error(`UI Review service unavailable at ${this.origin}. Start pnpm run viewer in the UI Review Agent repository, then retry this request. MCP does not start a worker. If a submission timed out, reuse its submissionId to avoid duplicate reviews.`);}
+  catch{
+   const recovery=this.forwardedOrigin?'Check SSH key authentication, port forwarding and the remote viewer.':'Start pnpm run viewer in the UI Review Agent repository, then retry this request.';
+   throw new Error(`UI Review service unavailable at ${this.origin}. ${recovery} MCP does not start a worker. If a submission timed out, reuse its submissionId to avoid duplicate reviews.`);
+  }
   const result:unknown=await response.json();
   if(!response.ok)throw new Error(`Review service HTTP ${response.status}: ${typeof result==='object'&&result&&'error' in result?String(result.error):response.statusText}`);
+  if(this.dashboardUrl && result && typeof result==='object' && 'dashboardUrl' in result && typeof result.dashboardUrl==='string'){
+   const link=new URL(result.dashboardUrl);
+   const dashboard=new URL(this.dashboardUrl);
+   dashboard.pathname=dashboard.pathname.replace(/\/$/,'')+link.pathname;
+   dashboard.search=link.search;
+   dashboard.hash=link.hash;
+   return {...result,dashboardUrl:dashboard.href};
+  }
   return result;
  }
  async listProjects(){
   const result = projectListSchema.parse(await this.request('/api/review-projects'));
-  const dashboardOrigin = this.forwardedOrigin ?? this.origin;
+  const dashboardOrigin = this.dashboardUrl ?? this.forwardedOrigin ?? this.origin;
   return {...result, projects: result.projects.map(project => {
    if (project.isUncategorized) return project;
    const settingsLink = (section: 'login' | 'post') => {
-    const url = new URL('/', dashboardOrigin);
+    const url = new URL(dashboardOrigin);
     url.search = new URLSearchParams({project: project.projectId, manage: section}).toString();
     return url.href;
    };
@@ -75,6 +97,10 @@ export function createRequestMcp(client=new ReviewServiceClient()):McpServer{
  server.registerTool('review_list_workspaces',{description:'List screen review workspaces, optionally within one project.',inputSchema:{projectId:reviewIdSchema.optional()}},args=>wrap(()=>client.request('/api/review-workspaces'+(args.projectId?'?projectId='+args.projectId:'')))());
  server.registerTool('review_create_workspace',{description:'Create a screen review workspace with a goal. No browser or AI is started.',inputSchema:{workspace:workspaceInputSchema}},args=>wrap(()=>client.request('/api/review-workspaces',args.workspace))());
  server.registerTool('review_get_workspace',{description:'Read current reports, immutable requests and running or queued attempt history.',inputSchema:{workspaceId:reviewIdSchema}},args=>wrap(()=>client.request(`/api/review-workspaces/${args.workspaceId}`))());
+ server.registerTool('review_observe_workspace_request',{
+  description:'Wait briefly for one accepted request. Returns its latest state and checks the saved report before returning a reportId. For awaiting-start, open the submission dashboardUrl.',
+  inputSchema:{workspaceId:reviewIdSchema,requestId:reviewIdSchema},
+ },({workspaceId,requestId},extra)=>wrap(()=>observeWorkspaceRequest(path=>client.request(path),workspaceId,requestId,extra.signal))());
  server.registerTool('review_create_workspace_review',{
   description:'Submit an independent URL or image review in a screen workspace, including a fresh review of changed input. For multiple screens, select or create one workspace per screen, submit each separately, and share each returned dashboardUrl. Set shouldWaitForStart on a URL target if optional login is needed, and enter credentials only in the workspace dashboard. Set themeReview.mode to both for light and dark checks. Use alignmentContracts only for known design expectations. Omit options to use server settings. Reuse submissionId after uncertain delivery.',
   inputSchema:{workspaceId:reviewIdSchema,...workspaceInitialSchema.shape},

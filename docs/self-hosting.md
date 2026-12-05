@@ -1,8 +1,6 @@
 # 셀프호스팅과 Codex 연결
 
-Codex 연결은 선택 사항입니다. 대시보드만 쓴다면 아래 "서버 설치"와 "대시보드 열기와 평가자 설정"까지만 진행하면 되고, Codex를 쓰지 않는다면 "다른 컴퓨터의 Codex 연결" 이후는 건너뛰어도 됩니다.
-
-리뷰 서버는 URL을 열고 평가를 실행하며, 캡처와 보고서를 저장합니다. Codex 스킬은 설치된 요청 MCP로 작업을 접수합니다. 두 컴퓨터에서 사용하는 경우, MCP는 SSH 포트 포워딩으로 서버에 연결하고 Codex 컴퓨터에 있는 이미지를 읽어 서버에 업로드합니다.
+대시보드만 사용한다면 서버와 평가자 설정까지 진행하세요. 원격 MCP로 제출한 URL은 서버에서 열고, 로컬 이미지는 Codex 컴퓨터에서 읽습니다.
 
 ## 서버 설치
 
@@ -49,9 +47,7 @@ ssh -N -o ExitOnForwardFailure=yes \
 export UI_REVIEW_PROVIDER_IMAGE_LIMITS='[{"evaluator":"openai-compatible","baseUrl":"https://example.com/v1","model":"example-vision","maxWidthPx":1024,"maxHeightPx":1024}]'
 ```
 
-`evaluator`는 `codex`, `claude`, `antigravity`, `openai-compatible` 중 하나이며, `model`은 평가에 쓰는 정확한 모델 이름입니다. OpenAI 호환 API에는 대시보드에 저장된 정확한 기본 주소를 지정하며 마지막 슬래시를 생략합니다. CLI 평가자에는 `baseUrl`을 생략합니다. 확인한 너비 `maxWidthPx`, 높이 `maxHeightPx`, 픽셀 수 `maxPixels`를 지정할 수 있습니다. 이 제한을 넘으면 원본 픽셀 단위로 겹치게 나누며, 각 조각은 원본 캡처의 근거 ID와 연결됩니다.
-
-평가자 전송에는 한 호출당 이미지 최대 32개, 전체 20 MiB의 앱 제한이 적용됩니다. 이미지 한 장의 기본 한도는 5 MiB이며, 엔드포인트에서 확인한 값에 맞춰 같은 설정의 `maxImageBytes`로 변경할 수 있습니다. 이미지 한 장의 한도는 전체 20 MiB를 넘을 수 없습니다. 바이트 제한에 닿으면 무손실 재압축을 시도합니다. 이미지 한 장이 여전히 한도를 넘으면 해상도를 유지하면서 추가로 나눕니다. 전체 근거를 전송할 수 없는 경우 검토에서 그 한계를 기록합니다.
+모델 이름과 API 기본 주소는 대시보드 설정과 일치해야 합니다. CLI 평가자는 `baseUrl`을 생략합니다. 평가자에서 확인한 한도를 `maxWidthPx`, `maxHeightPx`, `maxPixels`, `maxImageBytes`로 지정하세요.
 
 ## 다른 컴퓨터의 Codex 연결
 
@@ -70,7 +66,7 @@ pnpm run remote:install --ssh-host review-server \
   --dashboard-url http://127.0.0.1:4317
 ```
 
-설치기가 Codex의 `ui-review` 스킬과 MCP 설정을 등록합니다. 설치된 소스 디렉터리와 Node 실행 파일은 계속 같은 위치에 두세요. 설치기는 기존 UI Review 스킬이나 설정이 있으면 중단합니다. 그 경우 기존 설정에서 SSH 대상과 설치 경로를 확인한 뒤 갱신하세요. 별도 Codex 설정 디렉터리를 사용하는 경우에는 설치기에 `--codex-home /absolute/path/to/codex`를 추가할 수 있습니다.
+설치기는 `ui-review` MCP와 이를 호출하는 선택용 스킬 이름을 등록합니다. 작업 입력과 상태는 MCP 도구에서 조회합니다. 설치된 소스 디렉터리와 Node 실행 파일은 계속 같은 위치에 두세요. 설치기는 기존 UI Review 스킬이나 설정이 있으면 중단합니다. 그 경우 기존 설정에서 SSH 대상과 설치 경로를 확인한 뒤 갱신하세요. 별도 Codex 설정 디렉터리를 사용하는 경우에는 설치기에 `--codex-home /absolute/path/to/codex`를 추가할 수 있습니다.
 
 MCP는 Codex가 시작할 때 빈 로컬 포트를 선택하고, 서버의 `127.0.0.1:4317`로 연결합니다. Codex가 종료되면 MCP의 포워딩도 닫힙니다. 브라우저에서 결과를 보려면 위의 브라우저 SSH 포워딩을 유지하세요.
 

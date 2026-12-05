@@ -1,0 +1,16 @@
+{
+  "src/browser.ts transferred": 1,
+  "src/openai-compatible.ts usedSchema": 1,
+  "src/replay-scroll.ts hadOvershoot": 1,
+  "src/replay-scroll.ts didNavigate": 1,
+  "src/review-service.ts baseMatches": 1,
+  "src/verification-types.ts requiresFreshReferences": 1,
+  "tests/action-network.test.ts completedOld": 1,
+  "viewer/features/focus/FocusedReview.tsx value": 2,
+  "viewer/features/projects/ProjectSettingsDialog.tsx nextIsOpen": 1,
+  "viewer/features/settings/SettingsPage.tsx previous": 1,
+  "viewer/features/workspaces/RegionCapture.tsx value": 1,
+  "viewer/features/workspaces/ReportWorkspaceLink.tsx value": 1,
+  "viewer/features/workspaces/WorkspacePage.tsx value": 1,
+  "viewer/features/workspaces/WorkspaceSidebar.tsx value": 3
+}

@@ -1,0 +1,25 @@
+원본 경로	바이트	역할
+AGENTS.md	3604	루트 지침
+CLAUDE.md	11	루트 지침
+LICENSE	1065	법적 고지
+README.md	5383	사람용 참조
+docs/cli.md	13208	사람용 참조
+docs/diagrams/LICENSE-stack-diagram.txt	1215	법적 고지
+docs/diagrams/OFL-Geist.txt	4383	법적 고지
+docs/diagrams/OFL-JetBrainsMono.txt	4399	법적 고지
+docs/diagrams/README.md	3827	사람용 참조
+docs/diagrams/engine-flow-dark.png	505266	예제·구조도·출처
+docs/diagrams/engine-flow.html	105805	예제·구조도·출처
+docs/diagrams/engine-flow.png	470908	예제·구조도·출처
+docs/diagrams/engine-flow.source.html	17934	예제·구조도·출처
+docs/diagrams/icon-sources.json	1173	예제·구조도·출처
+docs/examples/benchmark.json	2092	예제·구조도·출처
+docs/self-hosting.md	9642	사람용 참조
+docs/workspace-migration-handoff.md	11843	사람용 참조
+skills/ui-review/SKILL.md	15432	배포 스킬
+skills/ui-review/agents/openai.yaml	241	배포 스킬
+viewer/assets/brand/LICENSE.lucide	880	법적 고지
+viewer/assets/brand/provenance.md	3945	사람용 참조
+viewer/assets/fonts/Manrope-OFL.txt	4387	법적 고지
+viewer/assets/fonts/provenance.json	372	예제·구조도·출처
+viewer/shared/goodcase/provenance.json	3820	예제·구조도·출처

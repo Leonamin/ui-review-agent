@@ -7,7 +7,7 @@ import {parseArgs} from 'node:util';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const {values}=parseArgs({options:{'ssh-host':{type:'string'}}});
+const {values}=parseArgs({options:{'ssh-host':{type:'string'},'dashboard-url':{type:'string'}}});
 const host=values['ssh-host'];
 if(!host || !/^[a-zA-Z0-9_][a-zA-Z0-9_.@:-]*$/.test(host)){
   console.error('A valid --ssh-host (SSH alias or user@host) is required.'); process.exit(1);
@@ -43,7 +43,7 @@ if(!isReady||isSshExited){
   stop(); process.exit(1);
 }
 const entry=resolve(dirname(fileURLToPath(import.meta.url)),'../dist/request-mcp-cli.js');
-adapter=spawn(process.execPath,[entry,'--service',`http://127.0.0.1:${port}`,'--forwarded-origin','http://127.0.0.1:4317'],{stdio:'inherit'});
+adapter=spawn(process.execPath,[entry,'--service',`http://127.0.0.1:${port}`,'--forwarded-origin','http://127.0.0.1:4317',...(values['dashboard-url']?['--dashboard-url',values['dashboard-url']]:[])],{stdio:'inherit'});
 adapter.on('error',error=>{console.error(`Cannot start UI Review MCP: ${error.message}`);stop();process.exitCode=1;});
 adapter.on('exit',(code,signal)=>{stop();process.exitCode=code??(signal?1:0);});
 ssh.on('exit',()=>{if(!isStopping){console.error('UI Review SSH tunnel disconnected.');stop();process.exitCode=1;}});

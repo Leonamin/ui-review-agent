@@ -1,0 +1,37 @@
+name: Repository checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run build
+      - run: pnpm run viewer:build
+      - run: pnpm run check
+      - name: Check proposed commit subjects
+        if: github.event_name == 'pull_request' || !github.event.deleted
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          TIP: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
+            if git rev-parse --verify --quiet "origin/$DEFAULT_BRANCH" >/dev/null && [[ "$(git rev-parse "origin/$DEFAULT_BRANCH")" != "$TIP" ]]; then
+              git log --format=%s "origin/$DEFAULT_BRANCH..$TIP"
+            else
+              git show -s --format=%s "$TIP"
+            fi
+          else
+            git log --format=%s "$BASE..$TIP"
+          fi | node scripts/policy/subjects.mjs

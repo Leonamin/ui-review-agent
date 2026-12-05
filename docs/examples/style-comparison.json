@@ -1,0 +1,13 @@
+{
+  "label": "목록 검색 필드",
+  "comparisonUrl": "http://127.0.0.1:4317/?view=report-search",
+  "reference": {
+    "label": "프로젝트 검색",
+    "selector": ".review-project-main input[type=search]"
+  },
+  "comparison": {
+    "label": "보고서 검색",
+    "selector": ".report-search-main input[type=search]"
+  },
+  "properties": ["border-top-left-radius", "border-top-color", "padding-left", "height", "font-size"]
+}

@@ -22,7 +22,8 @@
     "skill:install": "node scripts/skills/install.mjs",
     "dev": "node scripts/dev.mjs",
     "dev:viewer": "tsx viewer/server/main.ts --dev",
-    "remote:install": "node scripts/remote-install.mjs"
+    "remote:install": "node scripts/remote-install.mjs",
+    "check": "node scripts/policy/tracked.mjs && node scripts/policy/booleans.mjs && pnpm run typecheck && pnpm run viewer:typecheck && pnpm test"
   },
   "engines": {
     "node": ">=22.12.0"

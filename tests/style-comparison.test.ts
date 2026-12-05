@@ -12,6 +12,11 @@ import {sampleComputedStyle,styleComparisonSchema} from '../src/style-comparison
 import type {RunSpec} from '../src/types.js';
 import {ReportRepository} from '../viewer/server/repository.js';
 
+test('the CLI example parses with the production style contract', async () => {
+ const example = new URL('../docs/examples/style-comparison.json', import.meta.url);
+ styleComparisonSchema.parse(JSON.parse(await readFile(example, 'utf8')));
+});
+
 function spec(referenceUrl:URL):RunSpec {
  return {
   targetUrl:referenceUrl.href,

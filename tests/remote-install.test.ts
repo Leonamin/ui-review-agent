@@ -31,8 +31,8 @@ test('remote install preserves existing config and refuses a second installation
   assert.match(written,/\[mcp_servers\.ui-review\]/);
   assert.match(written,/alice@review-server/);
   const skill=await readFile(join(dir,'skills/ui-review/SKILL.md'),'utf8');
-  assert.match(skill,/UI Review/);
-  assert.ok(skill.includes('http://127.0.0.1:4317/'));
+  assert.match(skill,/^name: ui-review$/m);
+  assert.ok(written.includes('"--dashboard-url", "http://127.0.0.1:4317/"'));
   const second=spawnSync(process.execPath,args,{encoding:'utf8'});
   assert.notEqual(second.status,0);
   assert.equal(await readFile(config,'utf8'),written);
@@ -51,7 +51,7 @@ test('remote installer accepts HTTPS dashboard URLs and rejects unsafe URL forms
   }
   const result=spawnSync(process.execPath,[...args,'https://review.example.com'],{encoding:'utf8'});
   assert.equal(result.status,0,result.stderr);
-  assert.ok((await readFile(join(dir,'skills/ui-review/SKILL.md'),'utf8')).includes('https://review.example.com/'));
+  assert.ok((await readFile(join(dir,'config.toml'),'utf8')).includes('https://review.example.com/'));
  } finally {await rm(dir,{recursive:true,force:true});}
 });
 
